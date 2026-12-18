@@ -1,0 +1,162 @@
+---
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import CodeBlock from "../../components/CodeBlock.astro";
+import Callout from "../../components/Callout.astro";
+import Heading from "../../components/Heading.astro";
+
+const toc = [
+  { id: "format", label: "The [keybindings] table" },
+  { id: "keys", label: "Writing keys" },
+  { id: "lunadashctl", label: "Changing keys live" },
+  { id: "actions", label: "Actions" },
+  { id: "defaults", label: "Default bindings" },
+  { id: "fixed", label: "Fixed keys" },
+];
+
+const table = `[keybindings.normal]
+"Meta+Return" = "spawn kitty"
+"Meta+Shift+Return" = "spawn foot -e htop"
+"Meta+Q" = "close-window"
+"Meta+1" = "focus-workspace 1"
+"Meta+Ctrl+1" = "move-window-to-workspace 1"
+# … every other binding you want to keep
+
+[keybindings.overview]
+"Escape" = "close-overview"`;
+
+const live = `lunadashctl get-keybindings
+lunadashctl bind '{"mode": "normal", "keys": "Meta+Return", "action": "spawn kitty"}'
+lunadashctl bind '{"keys": "Meta+Shift+T", "action": "spawn-default terminal", "replace": "Meta+T"}'
+lunadashctl unbind '{"mode": "normal", "keys": "Meta+M"}'
+lunadashctl action "focus-workspace 3"
+lunadashctl reset-keybindings`;
+
+const actions: Array<[string, string, string]> = [
+  ["focus-window-left, -right, -up, -down", "", "Focus the neighbouring window in that direction."],
+  ["move-window-left, -right, -up, -down", "", "Move the focused window in that direction."],
+  ["toggle-split", "", "Switch the focused window's split between side by side and stacked."],
+  ["resize-split", "+N% or -N%, N from 1 to 90", "Grow or shrink the focused window within its split."],
+  ["maximize-window", "", "Maximize the focused window over the work area, or restore it."],
+  ["fullscreen-window", "", "Make the focused window fullscreen, or restore it."],
+  ["close-window", "", "Ask the focused window to close."],
+  ["minimize-window", "", "Minimize the focused window."],
+  ["focus-workspace", "a number from 1", "Switch to that workspace. Numbers past the last workspace go to the last one."],
+  ["focus-workspace-up, -down", "", "Switch to the previous or next workspace."],
+  ["move-window-to-workspace", "a number from 1", "Send the focused window to that workspace."],
+  ["move-window-to-workspace-up, -down", "", "Send the focused window to the previous or next workspace, and follow it."],
+  ["toggle-overview", "", "Open or close the workspace overview."],
+  ["close-overview", "", "Close the overview."],
+  ["spawn", "a command line", "Run a program. Quotes group words: spawn kitty -e 'htop -d 10'."],
+  ["spawn-default", "terminal, files or browser", "Run the default application for that role (see [applications])."],
+  ["toggle-launcher", "", "Show or hide the LunaDash shell's launcher; with another shell, run [session] launcherCommand."],
+  ["open-orbit", "", "Open the shell's Orbit launcher."],
+  ["open-control-center", "", "Open the shell's control center."],
+  ["open-clipboard", "", "Open the clipboard history."],
+  ["open-power-menu", "", "Open the power menu."],
+  ["lock-session", "", "Lock the screen."],
+  ["screenshot", "", "Select a region of the screen and save a screenshot."],
+  ["choose-wallpaper", "", "Open the wallpaper picker."],
+  ["random-wallpaper", "", "Switch to a random wallpaper from the library."],
+  ["toggle-night-light", "", "Turn the night light on or off."],
+];
+
+const normal: Array<[string, string]> = [
+  ["Meta+H / L / K / J", "focus-window-left / right / up / down"],
+  ["Meta+Ctrl+H / L / K / J", "move-window-left / right / up / down"],
+  ["Meta+bracketleft ([)", "toggle-split"],
+  ["Meta+equal (=)", "resize-split +10%"],
+  ["Meta+minus (-)", "resize-split -10%"],
+  ["Meta+F", "maximize-window"],
+  ["Meta+Shift+F, F12", "fullscreen-window"],
+  ["Meta+Q", "close-window"],
+  ["Meta+M", "minimize-window"],
+  ["Meta+T", "spawn-default terminal"],
+  ["Meta+E", "spawn-default files"],
+  ["Meta+D", "toggle-launcher"],
+  ["Meta+A", "open-orbit"],
+  ["Meta+I", "open-control-center"],
+  ["Meta+V", "open-clipboard"],
+  ["Meta+X", "open-power-menu"],
+  ["Meta+Shift+L", "lock-session"],
+  ["Meta+Shift+S", "screenshot"],
+  ["Meta+W", "choose-wallpaper"],
+  ["Meta+Ctrl+W", "random-wallpaper"],
+  ["Meta+N", "toggle-night-light"],
+  ["Meta+Tab", "toggle-overview"],
+  ["Meta+1 … Meta+9, Meta+0", "focus-workspace 1 … 9, 10"],
+  ["Meta+Ctrl+1 … Meta+Ctrl+9, Meta+Ctrl+0", "move-window-to-workspace 1 … 9, 10"],
+];
+
+const overview: Array<[string, string]> = [
+  ["Escape, Return, KP_Enter", "close-overview"],
+  ["Left, H / Right, L", "focus-window-left / right"],
+  ["Up, K / Down, J", "focus-workspace-up / down"],
+  ["Ctrl+Left, Ctrl+H / Ctrl+Right, Ctrl+L", "move-window-left / right"],
+  ["Ctrl+Up, Ctrl+K / Ctrl+Down, Ctrl+J", "move-window-to-workspace-up / down"],
+];
+---
+<DocsLayout title="Key bindings" eyebrow="Configuration" toc={toc}
+  description="Every shortcut runs an action, written with its arguments, such as close-window, focus-workspace 3 or spawn kitty. Bindings live in config.toml and can be changed while LunaDash runs.">
+
+  <Heading id="format">The [keybindings] table</Heading>
+  <p>Bindings are grouped by mode. <code>normal</code> is always active; <code>overview</code> is tried first while the overview is open. Each entry maps a key combination to an action.</p>
+  <CodeBlock code={table} lang="toml" title="config.toml" />
+  <Callout type="warning">
+    <p><strong>A <code>[keybindings]</code> table replaces all defaults.</strong> As soon as the table has any binding, only the bindings in it exist. Start from the output of <code>lunadashctl get-keybindings</code>, or change keys with <code>lunadashctl bind</code>, which saves the complete set for you. Delete the table (or run <code>reset-keybindings</code>) to return to the defaults.</p>
+  </Callout>
+  <p>Bindings are read when the session starts. An entry whose keys do not parse, or whose action is unknown or has the wrong arguments, is skipped and logged.</p>
+
+  <Heading id="keys">Writing keys</Heading>
+  <ul>
+    <li>Join modifiers and one key with <code>+</code>: <code>Meta+Shift+S</code>.</li>
+    <li>Modifiers: <code>Meta</code> (also <code>Super</code> or <code>Mod</code>), <code>Ctrl</code> (or <code>Control</code>), <code>Alt</code>, <code>Shift</code>.</li>
+    <li>The key is an XKB key name, in any case: <code>Return</code>, <code>Escape</code>, <code>Tab</code>, <code>Left</code>, <code>F12</code>, <code>bracketleft</code>, <code>Print</code>, <code>XF86AudioRaiseVolume</code>. <code>=</code> and <code>-</code> are accepted for <code>equal</code> and <code>minus</code>, and <code>Meta++</code> binds the plus key.</li>
+    <li>LunaDash stores keys in a canonical form (modifiers in the order Meta, Ctrl, Alt, Shift; single letters upper case), so <code>shift+meta+s</code> and <code>Meta+Shift+S</code> are the same binding.</li>
+  </ul>
+  <p>A binding in the <code>normal</code> mode without <kbd>Super</kbd> or <kbd>Alt</kbd> takes that key away from applications, which is why the shell's shortcut editor asks for one of them.</p>
+
+  <Heading id="lunadashctl">Changing keys live</Heading>
+  <CodeBlock code={live} />
+  <ul>
+    <li><code>bind</code> takes <code>mode</code> (default <code>normal</code>), <code>keys</code> and <code>action</code>. With <code>replace</code>, the binding at those keys is removed first, which moves a binding to new keys. Binding keys that already run a different action fails; unbind them first.</li>
+    <li><code>unbind</code> takes <code>mode</code> and <code>keys</code>.</li>
+    <li><code>action</code> runs an action once, exactly as a key would.</li>
+    <li><code>reset-keybindings</code> deletes <code>[keybindings]</code> so the defaults apply again.</li>
+  </ul>
+
+  <Heading id="actions">Actions</Heading>
+  <p>Actions that act on a window do nothing when no window is focused.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Action</th><th>Argument</th><th>Does</th></tr></thead>
+      <tbody>
+        {actions.map(([a, arg, d]) => <tr><td><code>{a}</code></td><td>{arg || "—"}</td><td>{d}</td></tr>)}
+      </tbody>
+    </table>
+  </div>
+
+  <Heading id="defaults">Default bindings</Heading>
+  <Heading id="defaults-normal" level={3}>Normal mode</Heading>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Keys</th><th>Action</th></tr></thead>
+      <tbody>{normal.map(([k, a]) => <tr><td class="nowrap"><code>{k}</code></td><td><code>{a}</code></td></tr>)}</tbody>
+    </table>
+  </div>
+  <Heading id="defaults-overview" level={3}>Overview mode</Heading>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Keys</th><th>Action</th></tr></thead>
+      <tbody>{overview.map(([k, a]) => <tr><td class="nowrap"><code>{k}</code></td><td><code>{a}</code></td></tr>)}</tbody>
+    </table>
+  </div>
+
+  <Heading id="fixed">Fixed keys</Heading>
+  <p>A few keys are handled by the compositor itself and are not in the table:</p>
+  <ul>
+    <li><kbd>Super</kbd> tapped on its own (pressed and released without another key) toggles the overview.</li>
+    <li><kbd>Alt</kbd> <kbd>Tab</kbd> and <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>Tab</kbd> drive the window switcher; releasing <kbd>Alt</kbd> picks the window. They cannot be bound.</li>
+    <li><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>F1</kbd>…<kbd>F12</kbd> switch virtual terminals when LunaDash runs on a TTY.</li>
+  </ul>
+  <p>While the shell's shortcut editor records a key, shortcuts are paused (<code>lunadashctl shortcut-capture true</code>).</p>
+</DocsLayout>

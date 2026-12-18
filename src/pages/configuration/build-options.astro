@@ -1,0 +1,95 @@
+---
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import CodeBlock from "../../components/CodeBlock.astro";
+import Callout from "../../components/Callout.astro";
+import Heading from "../../components/Heading.astro";
+import { href } from "../../lib/site";
+
+const toc = [
+  { id: "meson", label: "Meson options" },
+  { id: "flags", label: "Compositor flags" },
+  { id: "graphics", label: "Choosing a renderer" },
+  { id: "environment", label: "Environment variables" },
+];
+
+const meson = `meson setup build -Dshell=bundled -Dslintlu=false   # the defaults
+meson configure build -Dshell=none                   # change an existing build
+meson configure build                                # list every option`;
+const graphics = `lunadash-compositor --graphics gles       # OpenGL ES, newest of 3.2 … 2.0
+lunadash-compositor --graphics vulkan
+lunadash-compositor --graphics software   # Mesa llvmpipe, no GPU driver needed`;
+
+const options: Array<[string, string, string, string]> = [
+  ["session", "wayland, x11", "wayland", "The session to build: the Wayland compositor, or the compositing window manager of an X11 session (only the library is built so far)."],
+  ["shell", "bundled, system, none", "bundled", "Where the desktop shell comes from. <code>bundled</code> installs LunaDash-Shell at the pinned revision; <code>system</code> installs nothing because the shell is packaged on its own; <code>none</code> installs no shell and a system <code>config.toml</code> with <code>shell = \"none\"</code>, which a user's file can override."],
+  ["slintlu", "true, false", "false", "Build the pinned SlintLu with cargo (Rust 1.92) and install it to <code>libexec/lunadash/slintlu</code>, where the compositor prefers it over any <code>slintlu</code> on <code>PATH</code>. Off, no Rust is compiled. Only with <code>shell=bundled</code>."],
+];
+
+const flags: Array<[string, string]> = [
+  ["--graphics <api>", "Renderer: <code>auto</code> (default), <code>opengl</code>, <code>gles</code>, <code>vulkan</code> or <code>software</code>."],
+  ["--platform <name>", "Outputs and input: <code>auto</code> (default), <code>drm</code>, <code>wayland</code>, <code>x11</code> or <code>headless</code>. <code>auto</code> runs nested when <code>WAYLAND_DISPLAY</code> or <code>DISPLAY</code> is set, and on DRM otherwise."],
+  ["--socket <name>", "Name of the Wayland socket."],
+  ["--fullscreen", "In a nested session, prefer the host output's size."],
+  ["--no-shell", "Do not start the desktop shell."],
+  ["--session-shell", "Print the shell <code>config.toml</code> selects (<code>lunadash</code>, <code>custom</code> or <code>none</code>) and exit."],
+  ["--set-session <json>", "Change <code>[session]</code> in <code>config.toml</code>, e.g. <code>'{\"shell\": \"custom\", \"shellCommand\": [\"waybar\"]}'</code>."],
+  ["--demo", "Open the Welcome app once the shell is up."],
+  ["--profile", "Log event-loop stalls longer than 25 ms."],
+  ["--state <path>", "Write the window geometry as JSON when exiting."],
+  ["--exit-after <ms>", "Exit after this many milliseconds."],
+  ["--version, --help", "Print the version or the list of flags."],
+];
+
+const env: Array<[string, string]> = [
+  ["LUNADASH_SHELL", "<code>lunadash</code> or <code>none</code>: override the configured shell for this session."],
+  ["LUNADASH_CONTROL", "Path of the control socket. LunaDash sets it for the programs it starts; lunadashctl reads it."],
+  ["LUDASH_SHELL_RENDERER", "Renderer of the LunaDash shell (SlintLu): <code>auto</code>, <code>opengl</code>, <code>vulkan</code> or <code>software</code>."],
+  ["LUDASH_SKIP_SETUP", "<code>1</code> treats first-run setup as done, so the Welcome does not open."],
+];
+---
+<DocsLayout title="Build & launch options" eyebrow="Configuration" toc={toc}
+  description="Meson options decide what is built and installed; command-line flags and a few environment variables decide how the compositor starts.">
+
+  <Heading id="meson">Meson options</Heading>
+  <p>Defined in <code>meson.options</code> and passed as <code>-Doption=value</code> to <code>meson setup</code> or <code>meson configure</code>.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Option</th><th>Values</th><th>Default</th><th>Effect</th></tr></thead>
+      <tbody>
+        {options.map(([name, values, def, effect]) => (
+          <tr><td><code>{name}</code></td><td class="nowrap">{values}</td><td><code>{def}</code></td><td set:html={effect} /></tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <CodeBlock code={meson} />
+  <Callout>
+    <p>The pinned subprojects (KrakenWX, LunaDash-Shell, SlintLu) are set in <code>subprojects/*.wrap</code>. To build against your own KrakenWX checkout, put it (or a symbolic link to it) at <code>subprojects/krakenwx</code>.</p>
+  </Callout>
+
+  <Heading id="flags">Compositor flags</Heading>
+  <p>The session starts <code>lunadash-compositor</code> for you. Run it by hand to test, or to pass flags:</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Flag</th><th>Effect</th></tr></thead>
+      <tbody>
+        {flags.map(([flag, effect]) => <tr><td class="nowrap"><code>{flag}</code></td><td set:html={effect} /></tr>)}
+      </tbody>
+    </table>
+  </div>
+
+  <Heading id="graphics">Choosing a renderer</Heading>
+  <p>With <code>--graphics auto</code> LunaDash picks a GPU renderer and falls back to software rendering when neither OpenGL ES nor Vulkan starts. The OpenGL ES renderer takes the newest version the driver offers, from 3.2 down to 2.0, so it also works on old GPUs.</p>
+  <CodeBlock code={graphics} />
+  <p>Software rendering is set up only for the compositor, so applications keep using the GPU. On drivers without atomic modesetting, LunaDash drives the display through legacy KMS automatically; nothing needs to be configured. See also the <a href={href("configuration/preferences/#games")}>game and fullscreen preferences</a>.</p>
+
+  <Heading id="environment">Environment variables</Heading>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Variable</th><th>Effect</th></tr></thead>
+      <tbody>
+        {env.map(([name, effect]) => <tr><td class="nowrap"><code>{name}</code></td><td set:html={effect} /></tr>)}
+      </tbody>
+    </table>
+  </div>
+</DocsLayout>

@@ -1,0 +1,59 @@
+---
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import CodeBlock from "../../components/CodeBlock.astro";
+import Callout from "../../components/Callout.astro";
+import Heading from "../../components/Heading.astro";
+import { preferenceGroups } from "../../data/preferences";
+
+const toc = [
+  { id: "usage", label: "Setting preferences" },
+  ...preferenceGroups.map((group) => ({ id: group.id, label: group.title })),
+];
+
+const example = `[preferences]
+themeMode = "auto"
+accent = "#c4b5fd"
+gap = 8
+outerGap = 16
+blur = false
+adaptiveSync = "always"
+keyboardLayout = "de"
+touchpadTap = true`;
+const ctl = `lunadashctl appearance '{"accent": "#c4b5fd", "gap": 8, "outerGap": 16}'
+lunadashctl get-appearance
+lunadashctl reset-preferences`;
+---
+<DocsLayout title="Preferences" eyebrow="Configuration" toc={toc}
+  description="The [preferences] table holds the desktop's look, gaps, effects, input devices, game presentation and more. Each key is checked when it is read; an invalid value falls back to its default.">
+
+  <Heading id="usage">Setting preferences</Heading>
+  <p>Write keys under <code>[preferences]</code> in <code>~/.config/LunaDash/config.toml</code>. Keys you leave out keep their defaults.</p>
+  <CodeBlock code={example} lang="toml" title="~/.config/LunaDash/config.toml" />
+  <p>From a script, <code>lunadashctl appearance</code> takes a JSON object of the same keys and applies it at once. It rejects the whole change if any key is unknown or out of range.</p>
+  <CodeBlock code={ctl} />
+  <Callout>
+    <p><code>reset-preferences</code> writes every default back into <code>[preferences]</code>. Key bindings, displays and the session are not touched.</p>
+  </Callout>
+
+  {preferenceGroups.map((group) => (
+    <>
+      <Heading id={group.id}>{group.title}</Heading>
+      {group.intro && <p set:html={group.intro} />}
+      <div class="ref-list">
+        {group.items.map((item) => (
+          <div class="ref" id={`pref-${item.key}`}>
+            <div class="ref-head">
+              <span class="ref-key">{item.key}</span>
+              <span class="ref-type">{item.type}</span>
+            </div>
+            <div class="ref-meta">
+              <span><b>Default</b><code>{item.default}</code></span>
+              {item.range && <span><b>Allowed</b><code>{item.range}</code></span>}
+            </div>
+            <p class="ref-desc" set:html={item.description} />
+          </div>
+        ))}
+      </div>
+    </>
+  ))}
+</DocsLayout>

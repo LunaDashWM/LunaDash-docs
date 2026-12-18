@@ -1,0 +1,182 @@
+---
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import CodeBlock from "../../components/CodeBlock.astro";
+import Heading from "../../components/Heading.astro";
+import { href } from "../../lib/site";
+
+interface Command {
+  name: string;
+  value: string;
+  description: string;
+}
+interface Group {
+  id: string;
+  title: string;
+  commands: Command[];
+}
+
+const groups: Group[] = [
+  {
+    id: "queries",
+    title: "Queries",
+    commands: [
+      { name: "get-version", value: "", description: "LunaDash's version and build." },
+      { name: "get-workspaces", value: "", description: "The workspaces and which one is current." },
+      { name: "get-clients", value: "", description: "Every window, with the ID the window commands take." },
+      { name: "get-layout", value: "", description: "The tiling layout and its current settings, such as the gaps." },
+      { name: "get-outputs", value: "", description: "Displays, their modes and scale, night light and the presentation in use (tearing, VRR, HDR)." },
+      { name: "get-inputs", value: "", description: "Keyboards, pointers and touchpads with their settings." },
+      { name: "get-keybindings", value: "", description: "All key bindings by mode, in the form <code>[keybindings]</code> uses." },
+      { name: "get-appearance", value: "", description: "The preferences and the palette in use." },
+      { name: "get-wallpaper", value: "", description: "The wallpaper settings and library." },
+      { name: "get-session", value: "", description: "The session configuration that was loaded, its file and any error." },
+      { name: "get-renderer", value: "", description: "Renderer state: whether blur is ready and how many layer surfaces are mapped." },
+    ],
+  },
+  {
+    id: "windows",
+    title: "Workspaces and windows",
+    commands: [
+      { name: "workspace", value: "index", description: "Switch workspace. The index counts from <code>0</code>." },
+      { name: "focus", value: "window ID", description: "Focus a window, switching to its workspace and restoring it if minimized." },
+      { name: "minimize", value: "window ID", description: "Minimize a window." },
+      { name: "close", value: "window ID", description: "Ask a window to close." },
+      { name: "window-layout-settings", value: '{"gap": 0, "outerGap": 0}', description: 'Change the tiling layout\'s gaps (0 – 64). See <a href="../tiling/#precedence">Tiling &amp; gaps</a>.' },
+      { name: "window-layout-action", value: '{"action": …, "payload": {…}}', description: 'Run one layout operation such as <code>swap</code> or <code>split-ratio</code>. See <a href="../tiling/#actions">Layout actions</a>.' },
+    ],
+  },
+  {
+    id: "keys",
+    title: "Key bindings and actions",
+    commands: [
+      { name: "action", value: "action text", description: 'Run an action as a key would, e.g. <code>"focus-workspace 2"</code>. See <a href="../keybindings/#actions">Actions</a>.' },
+      { name: "bind", value: '{"mode", "keys", "action", "replace"}', description: "Bind keys to an action and save it. <code>mode</code> defaults to <code>normal</code>; <code>replace</code> is optional." },
+      { name: "unbind", value: '{"mode", "keys"}', description: "Remove a binding." },
+      { name: "reset-keybindings", value: "", description: "Delete <code>[keybindings]</code>; the defaults apply again." },
+      { name: "shortcut-capture", value: "true | false", description: "Pause shortcuts while a key is being recorded, and resume them." },
+    ],
+  },
+  {
+    id: "settings",
+    title: "Preferences and setup",
+    commands: [
+      { name: "appearance", value: "JSON object", description: 'Change <a href="../preferences/">preferences</a>. All keys are checked first; one invalid key rejects the change.' },
+      { name: "reset-preferences", value: "", description: "Write every preference default back." },
+      { name: "default-apps", value: '{"terminal": […], "files": […], "browser": […]}', description: 'Set <a href="../session/#applications">default applications</a>; an empty array restores LunaDash\'s default.' },
+      { name: "open-settings", value: "page", description: "Open the shell's Settings at a page, for example <code>appearance</code>." },
+      { name: "setup", value: "", description: "Mark first-run setup as not done and open the shell's Welcome again." },
+      { name: "finish-setup", value: "", description: "Mark first-run setup as done." },
+    ],
+  },
+  {
+    id: "displays",
+    title: "Displays",
+    commands: [
+      { name: "display-configure", value: '{"mode": "WxH@mHz", "scale": 1.5}', description: "Change the primary display's mode and/or scale (1 – 3). The mode must be one <code>get-outputs</code> lists." },
+      { name: "display-confirm", value: "", description: "Keep the pending change and save it in <code>[displays]</code>." },
+      { name: "display-revert", value: "", description: "Undo the pending change now. Without a confirmation it reverts after 15 seconds anyway." },
+      { name: "desktop-size", value: "WIDTHxHEIGHT", description: "Resize a nested session's virtual output, e.g. <code>1440x900</code>." },
+    ],
+  },
+  {
+    id: "wallpaper",
+    title: "Wallpaper",
+    commands: [
+      { name: "wallpaper-image", value: "path or file:// URL", description: "Use an image or video as the wallpaper." },
+      { name: "wallpaper-default", value: "", description: "Go back to the default wallpaper." },
+      { name: "wallpaper", value: "shader index", description: "Use a built-in shader wallpaper." },
+      { name: "choose-wallpaper", value: "", description: "Rescan the library and open the shell's wallpaper picker." },
+    ],
+  },
+  {
+    id: "capture",
+    title: "Screenshots",
+    commands: [
+      { name: "screenshot", value: "", description: "Select a region interactively and save it to the Screenshots folder." },
+      { name: "capture", value: "absolute path", description: "Save the whole output to a new file. An existing file is never overwritten." },
+    ],
+  },
+  {
+    id: "launch",
+    title: "Launching programs",
+    commands: [
+      { name: "launch-command", value: '["program", "arg", …]', description: "Start a program with the session's environment." },
+      { name: "launch-with-x11", value: '["program", …] or -- program arg …', description: "Start a program as an X11 client through Xwayland." },
+      { name: "launch-x11", value: "command line", description: "Start a shell-quoted command line under Xwayland." },
+      { name: "launch-default", value: "terminal | files | browser", description: "Start the default application for a role." },
+    ],
+  },
+  {
+    id: "session",
+    title: "Session",
+    commands: [
+      { name: "quit", value: "confirm", description: "Log out. The value <code>confirm</code> is required." },
+    ],
+  },
+];
+
+const toc = [
+  { id: "usage", label: "Usage" },
+  { id: "socket", label: "Finding the session" },
+  ...groups.map((group) => ({ id: group.id, label: group.title })),
+];
+
+const usage = `lunadashctl <command> [value]
+
+lunadashctl get-workspaces
+lunadashctl workspace 1
+lunadashctl appearance '{"themeMode": "light"}'
+lunadashctl launch-with-x11 -- steam -silent`;
+const script = `#!/bin/sh
+# Before a gaming session: variable refresh always on, tearing allowed,
+# then start the game as an X11 client on workspace 5.
+lunadashctl appearance '{"adaptiveSync": "always", "allowTearing": true}' || exit 1
+lunadashctl action "focus-workspace 5"
+lunadashctl launch-with-x11 -- steam -silent`;
+---
+<DocsLayout title="lunadashctl" eyebrow="Configuration" toc={toc}
+  description="lunadashctl talks to the running compositor over its control socket: it reads state, changes settings and runs actions, which makes it the tool for scripts and status bars.">
+
+  <Heading id="usage">Usage</Heading>
+  <p>Each call sends one command with an optional value and prints the compositor's JSON reply on one line. JSON values need single quotes in the shell.</p>
+  <CodeBlock code={usage} />
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Exit status</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>0</code></td><td>The command succeeded.</td></tr>
+        <tr><td><code>1</code></td><td>The compositor returned an error (it is printed), or did not answer within 1.5 seconds.</td></tr>
+        <tr><td><code>2</code></td><td>Usage error, or no control socket was found.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <CodeBlock code={script} title="Example script" />
+
+  <Heading id="socket">Finding the session</Heading>
+  <p>lunadashctl connects to the first of these that exists:</p>
+  <ol>
+    <li>the socket in <code>LUNADASH_CONTROL</code>, which LunaDash sets for every program it starts;</li>
+    <li><code>$XDG_RUNTIME_DIR/lunadash-0-control</code>, the standard session socket;</li>
+    <li>the only <code>*-control</code> socket in <code>$XDG_RUNTIME_DIR</code>, for nested sessions or a custom <code>--socket</code>. If there are several, set <code>LUNADASH_CONTROL</code>.</li>
+  </ol>
+  <p>So lunadashctl also works from a terminal that was not started by LunaDash.</p>
+
+  {groups.map((group) => (
+    <>
+      <Heading id={group.id}>{group.title}</Heading>
+      <div class="ref-list">
+        {group.commands.map((command) => (
+          <div class="ref" id={`cmd-${command.name}`}>
+            <div class="ref-head">
+              <span class="ref-key">{command.name}</span>
+              {command.value && <span class="ref-value"><code>{command.value}</code></span>}
+            </div>
+            <p class="ref-desc" set:html={command.description} />
+          </div>
+        ))}
+      </div>
+    </>
+  ))}
+
+  <p>Settings changed through lunadashctl are saved to <code>config.toml</code>; see the <a href={href("configuration/")}>configuration overview</a>.</p>
+</DocsLayout>

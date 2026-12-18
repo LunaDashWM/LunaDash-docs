@@ -1,12 +1,9 @@
 name: Deploy website
-# Builds the site with the current SlintLu documentation and LunaDash release notes and
-# publishes it to this repository's GitHub Pages. Pages must use "GitHub Actions" as its
+# Builds the site and publishes it to this repository's GitHub Pages. Pages must use "GitHub Actions" as its
 # source (Settings → Pages).
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: "41 6 * * *"
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,18 +24,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Sync the SlintLu documentation
-        run: |
-          git clone --quiet --depth 1 https://github.com/LunaDashWM/SlintLu.git "$RUNNER_TEMP/SlintLu"
-          python3 scripts/sync-slintlu.py "$RUNNER_TEMP/SlintLu"
-      - name: Sync LunaDash release notes
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: LuYishan-4/LunaDash
-          LUDASH_SITE_SOURCE_DIR: ${{ github.workspace }}
-        run: |
-          git clone --quiet --depth 1 --branch dev https://github.com/LuYishan-4/LunaDash.git "$RUNNER_TEMP/LunaDash"
-          python3 "$RUNNER_TEMP/LunaDash/scripts/site/sync-releases.py"
       - uses: actions/setup-node@v7
         with:
           node-version: "22"

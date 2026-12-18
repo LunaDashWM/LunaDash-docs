@@ -1,0 +1,104 @@
+---
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import CodeBlock from "../../components/CodeBlock.astro";
+import Callout from "../../components/Callout.astro";
+import Heading from "../../components/Heading.astro";
+import { docsNav, href } from "../../lib/site";
+
+const toc = [
+  { id: "files", label: "Where settings live" },
+  { id: "tables", label: "Tables" },
+  { id: "example", label: "A complete example" },
+  { id: "applying", label: "How changes apply" },
+  { id: "invalid", label: "Invalid values" },
+  { id: "pages", label: "Reference pages" },
+];
+
+const example = `# ~/.config/LunaDash/config.toml
+
+[session]
+shell = "lunadash"
+autostart = [["mako"], ["nm-applet", "--indicator"]]
+
+[preferences]
+themeMode = "dark"
+accent = "#9ccbfb"
+gap = 10
+outerGap = 20
+animationDuration = 180
+allowTearing = true
+adaptiveSync = "fullscreen"
+keyboardLayout = "us"
+
+[windowLayouts.tiling]
+gap = 10
+outerGap = 20
+
+[applications]
+terminal = ["foot"]
+files = ["nautilus", "--new-window"]
+
+[displays.DP-1]
+width = 2560
+height = 1440
+refresh = 143998
+scale = 1.25`;
+
+const pages = docsNav.find((group) => group.title === "Configuration")?.links.filter((link) => link.path !== "configuration/") ?? [];
+---
+<DocsLayout title="Configuration" eyebrow="Configuration" toc={toc}
+  description="LunaDash keeps its settings in one TOML file that you can edit by hand, change from the desktop's Settings, or script with lunadashctl.">
+
+  <Heading id="files">Where settings live</Heading>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>File</th><th>Holds</th></tr></thead>
+      <tbody>
+        <tr><td class="nowrap"><code>$XDG_CONFIG_HOME/LunaDash/config.toml</code><br /><small style="color:var(--faint)">usually <code>~/.config/LunaDash/config.toml</code></small></td><td>Every setting. You edit it, and so do Settings and <code>lunadashctl</code>.</td></tr>
+        <tr><td class="nowrap"><code>$XDG_STATE_HOME/lunadash/state.toml</code><br /><small style="color:var(--faint)">usually <code>~/.local/state/lunadash/state.toml</code></small></td><td>What LunaDash remembers by itself: whether first-run setup is done and the wallpaper history. Not meant for editing.</td></tr>
+        <tr><td class="nowrap"><code>$XDG_CONFIG_DIRS/LunaDash/config.toml</code><br /><small style="color:var(--faint)">usually <code>/etc/xdg/LunaDash/config.toml</code></small></td><td>A system default for <code>[session]</code>, used when your own file has no <code>[session]</code> table.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The file is optional: without it every setting has its default. When LunaDash writes the file it changes only the values that differ, and if <code>config.toml</code> is a symbolic link (as dotfile managers create) it writes the file the link points to. Writers take <code>config.toml.lock</code> next to it so two changes cannot overwrite each other.</p>
+
+  <Heading id="tables">Tables</Heading>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Table</th><th>What it configures</th><th>Reference</th></tr></thead>
+      <tbody>
+        <tr><td><code>[preferences]</code></td><td>Look, gaps, effects, night light, input devices, game presentation, proxy</td><td><a href={href("configuration/preferences/")}>Preferences</a></td></tr>
+        <tr><td><code>[windowLayouts.tiling]</code></td><td>Gaps of the tiling layout, overriding the preferences</td><td><a href={href("configuration/tiling/")}>Tiling &amp; gaps</a></td></tr>
+        <tr><td><code>[keybindings]</code></td><td>Keys and the actions they run, by mode</td><td><a href={href("configuration/keybindings/")}>Key bindings</a></td></tr>
+        <tr><td><code>[session]</code></td><td>The shell, launcher, input method and autostart commands</td><td><a href={href("configuration/session/#session")}>Session</a></td></tr>
+        <tr><td><code>[applications]</code></td><td>Default terminal, file manager and browser</td><td><a href={href("configuration/session/#applications")}>Applications</a></td></tr>
+        <tr><td><code>[displays]</code></td><td>Saved resolution, refresh rate and scale per output</td><td><a href={href("configuration/session/#displays")}>Displays</a></td></tr>
+        <tr><td><code>[wallpaper]</code></td><td>The current wallpaper and favourites</td><td><a href={href("configuration/session/#wallpaper")}>Wallpaper</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <Heading id="example">A complete example</Heading>
+  <p>Every table is optional. This file changes a few things and leaves the rest at their defaults:</p>
+  <CodeBlock code={example} lang="toml" title="config.toml" />
+
+  <Heading id="applying">How changes apply</Heading>
+  <ul>
+    <li><strong>Through Settings or <code>lunadashctl</code></strong>: applied immediately and saved to <code>config.toml</code>.</li>
+    <li><strong>Hand edits to other tables</strong>: LunaDash notices that the file changed and uses the new values the next time it reads them. Gaps and most preferences follow at the next layout; a saved display mode is used the next time that output is configured.</li>
+    <li><strong>Hand edits to <code>[keybindings]</code> and <code>[session]</code></strong>: read when the session starts. To change a key without logging out, use <code>lunadashctl bind</code>.</li>
+  </ul>
+
+  <Heading id="invalid">Invalid values</Heading>
+  <p>Each value is checked on its own. One that has the wrong type or is out of range is ignored and its default is used; a key binding that does not parse, or names an unknown action, is left out and logged. If the file stops being valid TOML (or grows beyond 1 MiB), LunaDash keeps the settings it last read, logs a warning, and refuses to write the file until you fix it.</p>
+  <Callout>
+    <p>An unknown key in <code>[session]</code> makes LunaDash reject the whole table and use the session defaults; <code>lunadashctl get-session</code> shows why.</p>
+  </Callout>
+
+  <Heading id="pages">Reference pages</Heading>
+  <div class="card-grid">
+    {pages.map((page) => (
+      <a class="link-card" href={href(page.path)}><strong>{page.label}</strong><span>{page.description}</span></a>
+    ))}
+  </div>
+</DocsLayout>

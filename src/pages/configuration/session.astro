@@ -1,0 +1,117 @@
+---
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import CodeBlock from "../../components/CodeBlock.astro";
+import Callout from "../../components/Callout.astro";
+import Heading from "../../components/Heading.astro";
+
+const toc = [
+  { id: "session", label: "[session]" },
+  { id: "applications", label: "[applications]" },
+  { id: "displays", label: "[displays]" },
+  { id: "wallpaper", label: "[wallpaper]" },
+];
+
+const session = `[session]
+shell = "custom"                  # "lunadash" (default), "custom" or "none"
+shellCommand = ["waybar"]         # required for "custom"
+launcherCommand = ["fuzzel"]      # Super+D without the LunaDash shell
+autostart = [["mako"], ["swaybg", "-c", "#202020"]]
+inputMethodCommand = ["fcitx5", "--replace"]   # [] starts none`;
+const sessionCtl = `lunadash-compositor --session-shell     # prints lunadash, custom or none
+lunadash-compositor --set-session '{"shell": "custom", "shellCommand": ["waybar"]}'
+lunadashctl get-session`;
+const apps = `[applications]
+terminal = ["foot"]
+files = ["nautilus", "--new-window"]
+browser = []        # empty: LunaDash's default`;
+const appsCtl = `lunadashctl default-apps '{"terminal": ["foot"], "browser": ["firefox"]}'
+lunadashctl launch-default terminal`;
+const displays = `[displays.DP-1]
+width = 2560
+height = 1440
+refresh = 143998   # millihertz
+scale = 1.25
+
+[displays.eDP-1]
+scale = 1.5`;
+const displaysCtl = `lunadashctl get-outputs                               # modes the display offers
+lunadashctl display-configure '{"mode": "2560x1440@143998", "scale": 1.25}'
+lunadashctl display-confirm                           # keep it; otherwise it reverts after 15 s
+lunadashctl display-revert                            # go back now`;
+const wallpaper = `[wallpaper]
+mode = "image"                                   # "image" or "shader"
+image = "/home/me/Pictures/Wallpapers/dunes.webp"
+favorites = ["/home/me/Pictures/Wallpapers/dunes.webp"]`;
+const wallpaperCtl = `lunadashctl wallpaper-image ~/Pictures/Wallpapers/dunes.webp
+lunadashctl wallpaper-default
+lunadashctl choose-wallpaper
+lunadashctl get-wallpaper`;
+---
+<DocsLayout title="Session & apps" eyebrow="Configuration" toc={toc}
+  description="What a LunaDash session starts besides the compositor, the default applications, saved display modes and the wallpaper.">
+
+  <Heading id="session">[session]</Heading>
+  <p>Chooses the desktop shell and what starts with the session. Use the LunaDash shell, any other bar or shell, or nothing at all.</p>
+  <CodeBlock code={session} lang="toml" title="config.toml" />
+  <div class="ref-list">
+    <div class="ref"><div class="ref-head"><span class="ref-key">shell</span><span class="ref-type">string</span></div><div class="ref-meta"><span><b>Default</b><code>"lunadash"</code></span><span><b>Allowed</b><code>"lunadash", "custom", "none"</code></span></div><p class="ref-desc">The LunaDash shell, the command in <code>shellCommand</code>, or no shell.</p></div>
+    <div class="ref"><div class="ref-head"><span class="ref-key">shellCommand</span><span class="ref-type">array of strings</span></div><div class="ref-meta"><span><b>Default</b><code>none</code></span><span><b>Allowed</b><code>1 to 64 arguments</code></span></div><p class="ref-desc">The custom shell's command and arguments. Required when <code>shell = "custom"</code>.</p></div>
+    <div class="ref"><div class="ref-head"><span class="ref-key">launcherCommand</span><span class="ref-type">array of strings</span></div><div class="ref-meta"><span><b>Default</b><code>none</code></span></div><p class="ref-desc">What <code>toggle-launcher</code> (<kbd>Super</kbd> <kbd>D</kbd>) runs when the LunaDash shell is not in use.</p></div>
+    <div class="ref"><div class="ref-head"><span class="ref-key">autostart</span><span class="ref-type">array of commands</span></div><div class="ref-meta"><span><b>Default</b><code>[]</code></span><span><b>Allowed</b><code>up to 32 commands</code></span></div><p class="ref-desc">Commands started with the session, each an array of strings.</p></div>
+    <div class="ref"><div class="ref-head"><span class="ref-key">inputMethodCommand</span><span class="ref-type">array of strings</span></div><div class="ref-meta"><span><b>Default</b><code>["fcitx5", "--replace"]</code></span></div><p class="ref-desc">The input method, started before the shell. An empty array <code>[]</code> starts none.</p></div>
+  </div>
+  <p>If your <code>config.toml</code> has no <code>[session]</code> table, the first <code>$XDG_CONFIG_DIRS/LunaDash/config.toml</code> that has one is used; a build with <code>-Dshell=none</code> installs one with <code>shell = "none"</code>. The environment variable <code>LUNADASH_SHELL</code> (<code>lunadash</code> or <code>none</code>) overrides the shell for one session. The table is read when the session starts.</p>
+  <Callout type="warning">
+    <p>The whole table is rejected if it has an unknown key or a value of the wrong type, and the session starts with the defaults. <code>lunadashctl get-session</code> shows the file that was read and the error.</p>
+  </Callout>
+  <CodeBlock code={sessionCtl} />
+
+  <Heading id="applications">[applications]</Heading>
+  <p>The programs behind <code>spawn-default</code> (<kbd>Super</kbd> <kbd>T</kbd> and <kbd>Super</kbd> <kbd>E</kbd>) and links opened from the desktop. Each role is a command as an array of at most 24 strings; an empty array means LunaDash's default.</p>
+  <CodeBlock code={apps} lang="toml" title="config.toml" />
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Role</th><th>Default when empty</th></tr></thead>
+      <tbody>
+        <tr><td><code>terminal</code></td><td><code>kitty</code></td></tr>
+        <tr><td><code>files</code></td><td><code>nautilus --new-window</code></td></tr>
+        <tr><td><code>browser</code></td><td>Google Chrome or Chromium, whichever is installed</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><code>lunadashctl default-apps</code> checks that the program exists before saving it:</p>
+  <CodeBlock code={appsCtl} />
+
+  <Heading id="displays">[displays]</Heading>
+  <p>Saved modes, one table per output name (as <code>lunadashctl get-outputs</code> reports it). LunaDash writes an entry when you confirm a display change; you can also write it yourself.</p>
+  <CodeBlock code={displays} lang="toml" title="config.toml" />
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Key</th><th>Type</th><th>Allowed</th></tr></thead>
+      <tbody>
+        <tr><td><code>width</code>, <code>height</code></td><td>integer</td><td>1 – 32768 pixels</td></tr>
+        <tr><td><code>refresh</code></td><td>integer</td><td>0 – 1000000, in millihertz (60 Hz is <code>60000</code>)</td></tr>
+        <tr><td><code>scale</code></td><td>number</td><td>1.0 – 3.0</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Up to 64 outputs are remembered. A change made with <code>display-configure</code> must be confirmed within 15 seconds or it is reverted, so a mode the screen cannot show fixes itself:</p>
+  <CodeBlock code={displaysCtl} />
+
+  <Heading id="wallpaper">[wallpaper]</Heading>
+  <p>The current wallpaper and your favourites. PNG, JPEG, WebP, GIF and BMP images work, and MP4, WebM, MKV, MOV and M4V videos play as live wallpapers. The library's folder is the <code>wallpaperDirectory</code> preference.</p>
+  <CodeBlock code={wallpaper} lang="toml" title="config.toml" />
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Key</th><th>Type</th><th>Allowed</th></tr></thead>
+      <tbody>
+        <tr><td><code>mode</code></td><td>string</td><td><code>"image"</code> (a file) or <code>"shader"</code> (a built-in animated wallpaper)</td></tr>
+        <tr><td><code>image</code></td><td>path</td><td>An absolute path, or <code>""</code> for the default wallpaper</td></tr>
+        <tr><td><code>shader</code></td><td>integer</td><td><code>0</code> or <code>1</code>: which built-in shader</td></tr>
+        <tr><td><code>favorites</code></td><td>array of paths</td><td>Up to 256 different absolute paths</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The wallpaper history is kept in <code>state.toml</code>, not here.</p>
+  <CodeBlock code={wallpaperCtl} />
+</DocsLayout>

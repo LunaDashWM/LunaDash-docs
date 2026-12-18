@@ -1,0 +1,160 @@
+---
+import DocsLayout from "../layouts/DocsLayout.astro";
+import CodeBlock from "../components/CodeBlock.astro";
+import Callout from "../components/Callout.astro";
+import Heading from "../components/Heading.astro";
+import { href, repository } from "../lib/site";
+
+const toc = [
+  { id: "choose", label: "Choose a method" },
+  { id: "quick", label: "One-line installer" },
+  { id: "checkout", label: "From a checkout" },
+  { id: "meson", label: "Build with Meson" },
+  { id: "nixos", label: "NixOS" },
+  { id: "first-login", label: "First login" },
+  { id: "update", label: "Updating" },
+];
+
+const quick = "curl -fsSL https://raw.githubusercontent.com/LuYishan-4/LunaDash/dev/install.sh | bash";
+const review = `curl -fsSLO https://raw.githubusercontent.com/LuYishan-4/LunaDash/dev/install.sh
+less install.sh
+bash install.sh --dry-run
+bash install.sh`;
+const checkout = `git clone --branch dev ${repository}.git
+cd LunaDash
+./scripts/install-session.sh`;
+const meson = `meson setup build            # downloads the pinned subprojects on first use
+meson compile -C build
+sudo meson install -C build`;
+const mesonOptions = `meson setup build -Dshell=none          # no desktop shell, no Rust
+meson setup build -Dslintlu=true        # also build SlintLu with cargo`;
+const flake = `{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    lunadash.url = "github:LuYishan-4/LunaDash/dev";
+  };
+
+  outputs = { nixpkgs, lunadash, ... }: {
+    nixosConfigurations.my-machine = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      modules = [
+        ./configuration.nix
+        lunadash.nixosModules.default
+        { programs.lunadash.enable = true; }
+      ];
+    };
+  };
+}`;
+const nested = `lunadash-compositor                       # opens as a window in your current session
+lunadash-compositor --graphics software   # without a GPU driver`;
+---
+<DocsLayout title="Download & install" eyebrow="Get started" toc={toc}
+  description="Install LunaDash with the one-line installer on Arch Linux, the session installer from a checkout on other distributions, Meson by hand, or the NixOS module.">
+
+  <Callout type="warning">
+    <p><strong>LunaDash is a development preview.</strong> It is not in any distribution's repositories yet, so every method below builds it from source. Keep another desktop installed while you try it.</p>
+  </Callout>
+
+  <Heading id="choose">Choose a method</Heading>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Method</th><th>For</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><th><a href="#quick">One-line installer</a></th><td>Arch Linux and derivatives, x86_64</td><td>Guided setup: packages, LunaDash, its shell, optional apps and a login screen</td></tr>
+        <tr><th><a href="#checkout">From a checkout</a></th><td>Arch, Debian/Ubuntu, Fedora, openSUSE, Alpine, Void, Gentoo and others</td><td>Installs dependencies, builds and installs the login session</td></tr>
+        <tr><th><a href="#meson">Build with Meson</a></th><td>Any distribution, packagers</td><td>A plain Meson build; you provide the dependencies</td></tr>
+        <tr><th><a href="#nixos">NixOS module</a></th><td>NixOS, x86_64 and aarch64</td><td>A flake with a package and <code>programs.lunadash</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Not sure your distribution is covered? See <a href={href("distributions/")}>Supported distributions</a>.</p>
+
+  <Heading id="quick">One-line installer (Arch Linux)</Heading>
+  <p>On an installed Arch Linux system, or one based on it, run the installer as your normal user (not root). It needs <code>sudo</code>, Internet access and a terminal.</p>
+  <CodeBlock code={quick} title="Arch Linux · x86_64" />
+  <p>To read the script before it runs, download it first:</p>
+  <CodeBlock code={review} />
+  <p>The installer upgrades the system with pacman (which asks before it changes anything), builds LunaDash, the LunaDash shell and SlintLu, and installs the login session. It keeps the source in <code>~/.cache/lunadash/source</code> and links the <code>lunadash</code> command into <code>~/.local/bin</code>. If GitHub cannot be reached, it fetches the source through a mirror.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Option</th><th>Effect</th></tr></thead>
+      <tbody>
+        <tr><td class="nowrap"><code>--dry-run</code></td><td>Print the plan without downloading, installing packages or writing configuration.</td></tr>
+        <tr><td class="nowrap"><code>--update</code></td><td>Only upgrade the system and rebuild LunaDash, without the installer's questions.</td></tr>
+        <tr><td class="nowrap"><code>--language en|zh_TW</code></td><td>The installer's language. By default it follows <code>LANG</code>; it never changes your locale, keyboard layout or time zone.</td></tr>
+        <tr><td class="nowrap"><code>--ref BRANCH_OR_SHA</code></td><td>Branch, tag or commit to install (default: <code>dev</code>, or the one already cached).</td></tr>
+        <tr><td class="nowrap"><code>--shell lunadash|custom|none</code></td><td>What sessions start besides the compositor. Written to <code>[session]</code> in <a href={href("configuration/session/")}>config.toml</a>.</td></tr>
+        <tr><td class="nowrap"><code>--shell-command CMD</code></td><td>The command of a custom shell, for example <code>waybar</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Pass options after <code>bash -s --</code> when piping, for example <code>curl … | bash -s -- --dry-run</code>.</p>
+
+  <Heading id="checkout">From a checkout</Heading>
+  <p>On every other supported distribution, clone the repository and run the session installer. It finds your package manager, installs the build dependencies, builds LunaDash and installs it with the session entry for your display manager.</p>
+  <CodeBlock code={checkout} />
+  <p>On Arch Linux it builds a package with <code>makepkg</code> and installs it with pacman; elsewhere it runs a standard Meson system install. Useful options:</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Option</th><th>Effect</th></tr></thead>
+      <tbody>
+        <tr><td class="nowrap"><code>--dry-run</code></td><td>Print the commands without building or changing the system.</td></tr>
+        <tr><td class="nowrap"><code>--skip-deps</code></td><td>Do not install dependencies. Use it when your package manager is not recognised and you installed them yourself.</td></tr>
+        <tr><td class="nowrap"><code>--shell lunadash|custom|none</code></td><td>The session's shell. With <code>custom</code> or <code>none</code> the Meson path skips the LunaDash shell and SlintLu, so no Rust is compiled.</td></tr>
+        <tr><td class="nowrap"><code>--shell-command CMD</code></td><td>The custom shell's command line, such as <code>waybar</code>.</td></tr>
+        <tr><td class="nowrap"><code>--enable-greetd</code></td><td>Install and enable greetd with tuigreet as the login screen (systemd only). A greeter greetd already starts is kept.</td></tr>
+        <tr><td class="nowrap"><code>--autologin USER</code></td><td>Log this user into LunaDash at boot without a password. Requires <code>--enable-greetd</code>.</td></tr>
+        <tr><td class="nowrap"><code>--guided</code> / <code>--skip-guide</code></td><td>Show the first-install guide again, or skip its questions.</td></tr>
+        <tr><td class="nowrap"><code>--apps GROUPS</code></td><td>Optional Arch packages: a comma-separated list of <code>basics</code>, <code>desktop</code>, <code>media</code>, <code>office</code>, <code>development</code>, <code>fonts</code>, <code>input</code>, or <code>none</code>.</td></tr>
+        <tr><td class="nowrap"><code>--non-interactive</code></td><td>Never read from the terminal. Requires <code>--skip-deps</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <Heading id="meson">Build with Meson</Heading>
+  <p>LunaDash is a Meson project. KrakenWX, the LunaDash shell and SlintLu are pinned Git subprojects that Meson downloads on the first <code>meson setup</code>.</p>
+  <CodeBlock code={meson} />
+  <p>The build options choose the session and where the shell comes from:</p>
+  <CodeBlock code={mesonOptions} />
+  <p>All options are listed in <a href={href("configuration/build-options/")}>Build &amp; launch options</a>. The build needs a C++20 compiler, Meson, Ninja, pkg-config, <code>glslc</code>, and the development files of Wayland, libinput, libxkbcommon, libdrm, GBM, EGL/OpenGL ES, Vulkan, libseat, libdisplay-info, pixman and xcb. <a href={`${repository}/blob/dev/scripts/install-dependencies.sh`}><code>scripts/install-dependencies.sh</code></a> lists the exact packages for each distribution.</p>
+  <Callout>
+    <p>By default no Rust is compiled: the session uses the <code>slintlu</code> found on <code>PATH</code> to run the shell. Pass <code>-Dslintlu=true</code> to build the pinned SlintLu with cargo instead.</p>
+  </Callout>
+
+  <Heading id="nixos">NixOS</Heading>
+  <p>The repository is a flake with a package for <code>x86_64-linux</code> and <code>aarch64-linux</code> and a NixOS module. Add it to your system flake and enable the desktop:</p>
+  <CodeBlock code={flake} lang="nix" title="flake.nix" />
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td class="nowrap"><code>programs.lunadash.enable</code></td><td><code>false</code></td><td>Install LunaDash and enable what the desktop needs: graphics, polkit, XWayland, dconf and the LunaDash portal.</td></tr>
+        <tr><td class="nowrap"><code>programs.lunadash.package</code></td><td>the flake's package</td><td>The LunaDash package to use.</td></tr>
+        <tr><td class="nowrap"><code>programs.lunadash.enableDefaultApps</code></td><td><code>true</code></td><td>Install Kitty and Nautilus for the default terminal and file manager.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Rebuild with <code>nixos-rebuild switch</code>; updates and rollbacks go through NixOS generations.</p>
+
+  <Heading id="first-login">First login</Heading>
+  <ol class="steps">
+    <li>
+      <h3>Choose the session</h3>
+      <p>Log out and pick <strong>LunaDash (Wayland)</strong> in your display manager (greetd, SDDM, GDM…), or install greetd with <code>--enable-greetd</code>.</p>
+    </li>
+    <li>
+      <h3>Find your way around</h3>
+      <p>Tap <kbd>Super</kbd> on its own for the overview, <kbd>Super</kbd> <kbd>T</kbd> for a terminal and <kbd>Super</kbd> <kbd>D</kbd> for the launcher. Every default is in <a href={href("configuration/keybindings/")}>Key bindings</a>.</p>
+    </li>
+    <li>
+      <h3>Or try it in a window first</h3>
+      <p>Started from another desktop, the compositor opens nested in a window, which is a safe way to look around:</p>
+      <CodeBlock code={nested} />
+    </li>
+  </ol>
+
+  <Heading id="update">Updating</Heading>
+  <p>After the one-line installer, update with:</p>
+  <CodeBlock code={"lunadash update      # fetch the newest source of the same branch and rebuild\nlunadash install     # run the guided installation again"} />
+  <p>From a checkout, pull the branch and run <code>./scripts/install-session.sh</code> again. On NixOS, update the flake input and rebuild.</p>
+</DocsLayout>

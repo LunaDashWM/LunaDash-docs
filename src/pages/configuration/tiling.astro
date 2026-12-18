@@ -1,0 +1,121 @@
+---
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import CodeBlock from "../../components/CodeBlock.astro";
+import Callout from "../../components/Callout.astro";
+import Heading from "../../components/Heading.astro";
+import { href } from "../../lib/site";
+
+const toc = [
+  { id: "how", label: "How dwindle tiling works" },
+  { id: "gaps", label: "Inner and outer gaps" },
+  { id: "precedence", label: "Which gap setting wins" },
+  { id: "keyboard", label: "Keyboard" },
+  { id: "mouse", label: "Mouse" },
+  { id: "floating", label: "Floating windows" },
+  { id: "actions", label: "Layout actions" },
+];
+
+const prefs = `[preferences]
+gap = 8        # between windows: 4 – 32
+outerGap = 24  # at the screen edges: 0 – 64`;
+const layout = `[windowLayouts.tiling]
+gap = 0        # 0 – 64
+outerGap = 0   # 0 – 64`;
+const ctl = `# Through the preferences (gap 4 – 32, outerGap 0 – 64)
+lunadashctl appearance '{"gap": 8, "outerGap": 24}'
+
+# Through the tiling layout (both 0 – 64)
+lunadashctl window-layout-settings '{"gap": 0, "outerGap": 0}'
+
+# What is in use now
+lunadashctl get-layout`;
+const action = `lunadashctl get-clients     # window IDs
+lunadashctl window-layout-action '{"action": "swap", "payload": {"window": 3, "target": 5}}'
+lunadashctl window-layout-action '{"action": "split-ratio", "payload": {"window": 3, "percent": 20}}'`;
+
+const keys: Array<[string, string, string]> = [
+  ["Super + H / J / K / L", "focus-window-left / down / up / right", "Focus the neighbouring window"],
+  ["Super + Ctrl + H / J / K / L", "move-window-left / down / up / right", "Move the focused window in that direction"],
+  ["Super + [", "toggle-split", "Switch the focused split between side by side and stacked"],
+  ["Super + = / Super + -", "resize-split +10% / -10%", "Give the focused window more or less of its split"],
+  ["Super + F", "maximize-window", "Maximize over the work area, or restore"],
+  ["Super + Shift + F, F12", "fullscreen-window", "Fullscreen, or restore"],
+];
+
+const actions: Array<[string, string, string]> = [
+  ["focus-direction", "workspace, dx, dy", "Focus the neighbour in direction (dx, dy), each −1, 0 or 1"],
+  ["move-direction", "window, workspace, dx, dy", "Move a window in a direction"],
+  ["swap", "window, target", "Swap two windows"],
+  ["split-into", "window, target, edges", "Move a window into the target's place, splitting it on one side (edges: top 1, bottom 2, left 4, right 8)"],
+  ["insert-beside", "window, target, after", "Insert a window below or above the target; after (default true) places it after the target"],
+  ["insert-column", "window, target, after", "Insert a window beside the target; after (default true) places it after the target"],
+  ["toggle-split", "window", "Toggle the direction of the window's split"],
+  ["split-ratio", "window, percent", "Grow (+) or shrink (−) the window within its split, −90 to 90"],
+  ["resize-edges", "window, edges, width, height, dx, dy", "Resize from the given edges by (dx, dy), as dragging does"],
+];
+---
+<DocsLayout title="Tiling & gaps" eyebrow="Configuration" toc={toc}
+  description="LunaDash has one layout: dwindle tiling, which splits the screen between windows automatically. Its inner and outer gaps are set separately.">
+
+  <Heading id="how">How dwindle tiling works</Heading>
+  <p>Each workspace is a tree of splits. When a window opens, it splits the focused window in two along that window's longer side: a wide window is split left and right, a tall one top and bottom. When a window closes, the window it shared a split with takes the space back. The windows always fill the work area, and there is no limit on their number.</p>
+
+  <Heading id="gaps">Inner and outer gaps</Heading>
+  <p>Two values control the spacing, both in pixels:</p>
+  <ul>
+    <li><strong><code>gap</code></strong>, the inner gap: the space between two tiled windows.</li>
+    <li><strong><code>outerGap</code></strong>, the outer gap: the space between the tiled windows and the edges of the screen (or the panel).</li>
+  </ul>
+  <p>Both default to 12. Set them in <code>[preferences]</code>, as the Settings sliders do:</p>
+  <CodeBlock code={prefs} lang="toml" title="config.toml" />
+
+  <Heading id="precedence">Which gap setting wins</Heading>
+  <p>The tiling layout also has settings of its own, in <code>[windowLayouts.tiling]</code>, with a wider range (0 to 64 for both, so the inner gap can be zero):</p>
+  <CodeBlock code={layout} lang="toml" title="config.toml" />
+  <p>LunaDash starts from the defaults (12 and 12), applies <code>gap</code> and <code>outerGap</code> from <code>[preferences]</code>, then applies any value stored in <code>[windowLayouts.tiling]</code>. A value in <code>[windowLayouts.tiling]</code> therefore wins.</p>
+  <CodeBlock code={ctl} />
+  <Callout type="warning">
+    <p><code>lunadashctl window-layout-settings</code> stores <em>both</em> gaps in <code>[windowLayouts.tiling]</code>, including the one you did not change. After that, changing the gaps in <code>[preferences]</code> has no effect until you remove the <code>[windowLayouts.tiling]</code> values again.</p>
+  </Callout>
+
+  <Heading id="keyboard">Keyboard</Heading>
+  <p>The default keys for tiling (see <a href={href("configuration/keybindings/")}>Key bindings</a> to change them):</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Keys</th><th>Action</th><th>Does</th></tr></thead>
+      <tbody>
+        {keys.map(([k, a, d]) => <tr><td class="nowrap"><code>{k}</code></td><td><code>{a}</code></td><td>{d}</td></tr>)}
+      </tbody>
+    </table>
+  </div>
+  <p>Moving or resizing a maximized window first restores it.</p>
+
+  <Heading id="mouse">Mouse</Heading>
+  <ul>
+    <li><strong>Drag the gap</strong> between two windows to move the split between them. Each window's resize zone reaches to the middle of the gap, so the whole gap is a handle.</li>
+    <li><strong>Drag a window by its title bar</strong> onto another: dropping it on the middle third swaps the two, dropping it nearer a side splits the target on that side. An outline shows where it will land.</li>
+    <li><kbd>Alt</kbd> + left-drag moves the window under the pointer the same way, from anywhere inside it.</li>
+    <li><kbd>Alt</kbd> + right-drag, or <kbd>Alt</kbd> + <kbd>Shift</kbd> + left-drag, resizes it from the nearest edges.</li>
+  </ul>
+
+  <Heading id="floating">Floating windows</Heading>
+  <p>Some windows stay out of the tiles and float above them at their own size:</p>
+  <ul>
+    <li>windows with a parent, such as dialogs, X11 transients and modals;</li>
+    <li>X11 dialogs, utility windows, toolbars, splash screens, menus, tooltips and notifications;</li>
+    <li>windows whose minimum and maximum sizes are the same.</li>
+  </ul>
+  <p>A splash screen opens centred; floating windows that would open on the same spot step down and to the right so each stays visible. Only floating windows can be moved and resized freely.</p>
+
+  <Heading id="actions">Layout actions</Heading>
+  <p><code>lunadashctl window-layout-action</code> runs one operation of the tiling layout. It takes a JSON object with exactly two fields, <code>action</code> and <code>payload</code>; window IDs come from <code>lunadashctl get-clients</code> and workspaces count from 0.</p>
+  <CodeBlock code={action} />
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Action</th><th>Payload</th><th>Does</th></tr></thead>
+      <tbody>
+        {actions.map(([a, p, d]) => <tr><td class="nowrap"><code>{a}</code></td><td>{p}</td><td>{d}</td></tr>)}
+      </tbody>
+    </table>
+  </div>
+</DocsLayout>

@@ -1,13 +1,24 @@
 ---
-interface Props { code: string; label?: string; }
-const { code, label = "TERMINAL" } = Astro.props;
+import { Code } from "astro:components";
+
+interface Props {
+  code: string;
+  lang?: "sh" | "toml" | "nix" | "json" | "txt";
+  /** Shown in the bar above the code; defaults to the language. */
+  title?: string;
+}
+
+const { code, lang = "sh", title } = Astro.props;
+const labels: Record<string, string> = { sh: "Terminal", toml: "TOML", nix: "Nix", json: "JSON", txt: "Text" };
+const label = title ?? labels[lang] ?? lang;
 ---
-<figure class="code-block"><figcaption><span>{label}</span><button type="button" data-copy-code aria-label={`Copy ${label.toLowerCase()} example`}>Copy</button></figcaption><pre><code>{code}</code></pre><span class="copy-feedback" role="status" aria-live="polite"></span></figure>
-<script>
-  document.querySelectorAll<HTMLButtonElement>("[data-copy-code]").forEach(button => button.addEventListener("click", async () => {
-    const block = button.closest("figure");
-    const feedback = block?.querySelector<HTMLElement>(".copy-feedback");
-    try { await navigator.clipboard.writeText(block?.querySelector("code")?.textContent ?? ""); if (feedback) feedback.textContent = "Copied."; }
-    catch { if (feedback) feedback.textContent = "Select the example to copy it manually."; }
-  }));
-</script>
+<figure class="code-block">
+  <figcaption class="code-head">
+    <span>{label}</span>
+    <button class="copy-button" type="button" data-copy aria-label={`Copy ${label}`}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5v-2a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6.5V13A2.5 2.5 0 0 0 6 15.5h2.5"/></svg>
+      <span>Copy</span>
+    </button>
+  </figcaption>
+  <Code code={code} lang={lang === "txt" ? "plaintext" : lang} themes={{ light: "github-light", dark: "github-dark" }} defaultColor={false} />
+</figure>

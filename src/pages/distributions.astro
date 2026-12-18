@@ -1,0 +1,81 @@
+---
+import DocsLayout from "../layouts/DocsLayout.astro";
+import Callout from "../components/Callout.astro";
+import Heading from "../components/Heading.astro";
+import { href, repository } from "../lib/site";
+
+const toc = [
+  { id: "overview", label: "Overview" },
+  { id: "details", label: "Per distribution" },
+  { id: "hardware", label: "Hardware" },
+  { id: "other", label: "Other distributions" },
+];
+
+const distributions = [
+  {
+    name: "Arch Linux",
+    family: "and Arch-based (ID or ID_LIKE arch)",
+    manager: "pacman",
+    method: "One-line installer or checkout; builds a package with makepkg and installs it with pacman",
+    level: "Primary",
+  },
+  { name: "Debian / Ubuntu", family: "and derivatives", manager: "apt", method: "Checkout installer; standard Meson system install", level: "Installer" },
+  { name: "Fedora", family: "and derivatives", manager: "dnf", method: "Checkout installer; standard Meson system install", level: "Installer" },
+  { name: "openSUSE", family: "and the openSUSE family",manager: "zypper", method: "Checkout installer; standard Meson system install", level: "Installer" },
+  { name: "Alpine Linux", family: "", manager: "apk", method: "Checkout installer; apk dependencies and a Meson install", level: "Installer" },
+  { name: "Void Linux", family: "", manager: "xbps", method: "Checkout installer; xbps dependencies and a Meson install", level: "Installer" },
+  { name: "Gentoo Linux", family: "", manager: "emerge", method: "Checkout installer; emerge dependencies and a Meson install", level: "Installer" },
+  { name: "NixOS", family: "x86_64 and aarch64", manager: "Nix", method: "Flake package and the programs.lunadash module", level: "Module" },
+];
+---
+<DocsLayout title="Supported distributions" eyebrow="Get started" toc={toc}
+  description="LunaDash is developed on Arch Linux. Its session installer also knows the package managers of Debian, Ubuntu, Fedora, openSUSE, Alpine, Void and Gentoo, and NixOS has a flake module.">
+
+  <Heading id="overview">Overview</Heading>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Distribution</th><th>Package manager</th><th>How LunaDash is installed</th><th>Support</th></tr></thead>
+      <tbody>
+        {distributions.map((d) => (
+          <tr>
+            <th>{d.name}{d.family && <><br /><small style="color:var(--faint);font-weight:400">{d.family}</small></>}</th>
+            <td><code>{d.manager}</code></td>
+            <td>{d.method}</td>
+            <td class="nowrap">{d.level}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p><strong>Primary</strong> means the distribution LunaDash is developed and tested on. <strong>Installer</strong> means <code>./scripts/install-session.sh</code> installs the dependencies with that package manager and builds LunaDash; these paths are tested less. See <a href={href("install/")}>Download &amp; install</a> for the commands.</p>
+
+  <Heading id="details">Per distribution</Heading>
+
+  <Heading id="arch" level={3}>Arch Linux</Heading>
+  <p>The only system the one-line installer (<code>install.sh</code>) accepts: it checks <code>/etc/os-release</code> for <code>arch</code> in <code>ID</code> or <code>ID_LIKE</code>, an x86_64 machine and pacman. It performs a full system upgrade first, because partial upgrades break packages that are tied to one version, and builds AUR packages as your user, never as root. From a checkout, the session installer builds a pacman package with <code>makepkg</code>, which always contains the LunaDash shell and SlintLu.</p>
+
+  <Heading id="debian" level={3}>Debian, Ubuntu, Fedora and openSUSE</Heading>
+  <p>The session installer installs the compiler, Meson, Ninja, the Wayland, DRM, Vulkan, OpenGL ES and xcb development packages, Xwayland, portals, PipeWire and a few desktop tools (Kitty, Nautilus, grim, slurp, wl-clipboard), then runs a Meson system install. On openSUSE it switches <code>download.opensuse.org</code> repositories that still use plain HTTP to HTTPS before installing.</p>
+
+  <Heading id="alpine" level={3}>Alpine, Void and Gentoo</Heading>
+  <p>The same flow with <code>apk</code>, <code>xbps-install</code> and <code>emerge</code>. These paths are the least tested; if a dependency name has changed, install it yourself and run the installer with <code>--skip-deps</code>.</p>
+
+  <Heading id="nixos" level={3}>NixOS</Heading>
+  <p>Use the flake instead of the installer. The module enables graphics, polkit, XWayland and the LunaDash portal for you; see <a href={href("install/#nixos")}>NixOS</a>.</p>
+
+  <Heading id="hardware">Hardware</Heading>
+  <ul>
+    <li><strong>Architecture:</strong> the one-line installer needs x86_64. The NixOS flake also builds for aarch64; other paths build wherever the dependencies exist.</li>
+    <li><strong>GPU:</strong> anything with a Vulkan driver or OpenGL ES 2.0 or newer. Without a working driver LunaDash renders in software with Mesa's llvmpipe.</li>
+    <li><strong>Display drivers:</strong> atomic modesetting is used when the driver has it; older drivers use legacy KMS.</li>
+    <li><strong>Sessions:</strong> LunaDash runs on a TTY through libseat, or nested in a Wayland or X11 desktop for testing.</li>
+  </ul>
+  <Callout>
+    <p>Physical GPUs, multiple outputs and seat handling are still less tested than nested sessions. Reports about your hardware are welcome on the <a href={`${repository}/issues`}>issue tracker</a>.</p>
+  </Callout>
+
+  <Heading id="other">Other distributions</Heading>
+  <p>On a distribution the installer does not recognise, it keeps your existing toolchain and runs a standard Meson install. Install the build dependencies yourself, then run:</p>
+  <p><code>./scripts/install-session.sh --skip-deps</code></p>
+  <p>or build directly with Meson as described in <a href={href("install/#meson")}>Build with Meson</a>.</p>
+</DocsLayout>

@@ -3,7 +3,7 @@ import DocsLayout from "../layouts/DocsLayout.astro";
 import CodeBlock from "../components/CodeBlock.astro";
 import Callout from "../components/Callout.astro";
 import Heading from "../components/Heading.astro";
-import { href, repository } from "../lib/site";
+import { href, repository, shellRepository } from "../lib/site";
 
 const toc = [
   { id: "choose", label: "Choose a method" },
@@ -12,6 +12,7 @@ const toc = [
   { id: "meson", label: "Build with Meson" },
   { id: "nixos", label: "NixOS" },
   { id: "first-login", label: "First login" },
+  { id: "terminal", label: "Terminal starters" },
   { id: "update", label: "Updating" },
 ];
 
@@ -45,6 +46,10 @@ const flake = `{
     };
   };
 }`;
+const terminal = `git clone https://github.com/LunaDashWM/LunaDash-Shell.git
+cd LunaDash-Shell
+./install.sh --terminal-config --dry-run   # show what would be copied
+./install.sh --terminal-config`;
 const nested = `lunadash-compositor                       # opens as a window in your current session
 lunadash-compositor --graphics software   # without a GPU driver`;
 ---
@@ -74,13 +79,13 @@ lunadash-compositor --graphics software   # without a GPU driver`;
   <CodeBlock code={quick} title="Arch Linux · x86_64" />
   <p>To read the script before it runs, download it first:</p>
   <CodeBlock code={review} />
-  <p>The installer upgrades the system with pacman (which asks before it changes anything), builds LunaDash, the LunaDash shell and SlintLu, and installs the login session. It keeps the source in <code>~/.cache/lunadash/source</code> and links the <code>lunadash</code> command into <code>~/.local/bin</code>. If GitHub cannot be reached, it fetches the source through a mirror.</p>
+  <p>The installer installs only the packages that are missing with <code>pacman -S --needed</code> (pacman asks before it changes anything) and never upgrades the rest of your system. It builds LunaDash, the LunaDash shell and SlintLu, and installs the login session. It keeps the source in <code>~/.cache/lunadash/source</code> and links the <code>lunadash</code> command into <code>~/.local/bin</code>. If GitHub cannot be reached, it fetches the source through a mirror.</p>
   <div class="table-wrap">
     <table>
       <thead><tr><th>Option</th><th>Effect</th></tr></thead>
       <tbody>
         <tr><td class="nowrap"><code>--dry-run</code></td><td>Print the plan without downloading, installing packages or writing configuration.</td></tr>
-        <tr><td class="nowrap"><code>--update</code></td><td>Only upgrade the system and rebuild LunaDash, without the installer's questions.</td></tr>
+        <tr><td class="nowrap"><code>--update</code></td><td>Only rebuild and reinstall LunaDash, without the installer's questions. The system itself is never upgraded.</td></tr>
         <tr><td class="nowrap"><code>--language en|zh_TW</code></td><td>The installer's language. By default it follows <code>LANG</code>; it never changes your locale, keyboard layout or time zone.</td></tr>
         <tr><td class="nowrap"><code>--ref BRANCH_OR_SHA</code></td><td>Branch, tag or commit to install (default: <code>dev</code>, or the one already cached).</td></tr>
         <tr><td class="nowrap"><code>--shell lunadash|custom|none</code></td><td>What sessions start besides the compositor. Written to <code>[session]</code> in <a href={href("configuration/session/")}>config.toml</a>.</td></tr>
@@ -105,7 +110,7 @@ lunadash-compositor --graphics software   # without a GPU driver`;
         <tr><td class="nowrap"><code>--enable-greetd</code></td><td>Install and enable greetd with tuigreet as the login screen (systemd only). A greeter greetd already starts is kept.</td></tr>
         <tr><td class="nowrap"><code>--autologin USER</code></td><td>Log this user into LunaDash at boot without a password. Requires <code>--enable-greetd</code>.</td></tr>
         <tr><td class="nowrap"><code>--guided</code> / <code>--skip-guide</code></td><td>Show the first-install guide again, or skip its questions.</td></tr>
-        <tr><td class="nowrap"><code>--apps GROUPS</code></td><td>Optional Arch packages: a comma-separated list of <code>basics</code>, <code>desktop</code>, <code>media</code>, <code>office</code>, <code>development</code>, <code>fonts</code>, <code>input</code>, or <code>none</code>.</td></tr>
+        <tr><td class="nowrap"><code>--apps GROUPS</code></td><td>Optional Arch packages: a comma-separated list of <code>basics</code>, <code>desktop</code>, <code>media</code>, <code>office</code>, <code>fonts</code>, <code>input</code>, or <code>none</code>.</td></tr>
         <tr><td class="nowrap"><code>--non-interactive</code></td><td>Never read from the terminal. Requires <code>--skip-deps</code>.</td></tr>
       </tbody>
     </table>
@@ -153,8 +158,18 @@ lunadash-compositor --graphics software   # without a GPU driver`;
     </li>
   </ol>
 
+  <Heading id="terminal">Terminal starters</Heading>
+  <p>The <a href={shellRepository}>LunaDash shell</a> comes with optional starter settings for Kitty, Fish, Starship and Fastfetch that match its look. Its installer copies them from <code>terminal/</code> into <code>~/.config</code> (or <code>$XDG_CONFIG_HOME</code>):</p>
+  <CodeBlock code={terminal} />
+  <ul>
+    <li>An app is skipped when any of its files already exist, so your own settings are never overwritten or mixed with a starter.</li>
+    <li>Put your own changes in <code>kitty/__custom__.conf</code> and <code>fish/__custom__.fish</code>; they load last.</li>
+    <li>It never changes your login shell and does not install the apps. Kitty is LunaDash's default terminal; install Fish, Starship and Fastfetch yourself if you want them.</li>
+  </ul>
+
   <Heading id="update">Updating</Heading>
   <p>After the one-line installer, update with:</p>
   <CodeBlock code={"lunadash update      # fetch the newest source of the same branch and rebuild\nlunadash install     # run the guided installation again"} />
+  <p><code>lunadash update</code> rebuilds and reinstalls LunaDash only; upgrading the rest of the system stays your call.</p>
   <p>From a checkout, pull the branch and run <code>./scripts/install-session.sh</code> again. On NixOS, update the flake input and rebuild.</p>
 </DocsLayout>

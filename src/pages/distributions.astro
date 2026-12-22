@@ -52,7 +52,7 @@ const distributions = [
   <Heading id="details">Per distribution</Heading>
 
   <Heading id="arch" level={3}>Arch Linux</Heading>
-  <p>The only system the one-line installer (<code>install.sh</code>) accepts: it checks <code>/etc/os-release</code> for <code>arch</code> in <code>ID</code> or <code>ID_LIKE</code>, an x86_64 machine and pacman. It performs a full system upgrade first, because partial upgrades break packages that are tied to one version, and builds AUR packages as your user, never as root. From a checkout, the session installer builds a pacman package with <code>makepkg</code>, which always contains the LunaDash shell and SlintLu.</p>
+  <p>The only system the one-line installer (<code>install.sh</code>) accepts: it checks <code>/etc/os-release</code> for <code>arch</code> in <code>ID</code> or <code>ID_LIKE</code>, an x86_64 machine and pacman. It installs only missing packages with <code>pacman -S --needed</code>, never upgrades the system, and builds AUR packages as your user, never as root. Keep your system up to date yourself before installing. From a checkout, the session installer builds a pacman package with <code>makepkg</code>, which always contains the LunaDash shell and SlintLu.</p>
 
   <Heading id="debian" level={3}>Debian, Ubuntu, Fedora and openSUSE</Heading>
   <p>The session installer installs the compiler, Meson, Ninja, the Wayland, DRM, Vulkan, OpenGL ES and xcb development packages, Xwayland, portals, PipeWire and a few desktop tools (Kitty, Nautilus, grim, slurp, wl-clipboard), then runs a Meson system install. On openSUSE it switches <code>download.opensuse.org</code> repositories that still use plain HTTP to HTTPS before installing.</p>
